@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f4eb">
+  <meta name="description" content="交互比较 SVG 手绘折线、雷达路径和金属徽章。">
+  <title>手绘笔触工作台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23283c32'/%3E%3Cpath d='M7 22 Q11 23 14 16 T25 9' fill='none' stroke='%23eed7a4' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f7f4eb;
+      --panel: #fffdf7;
+      --paper: #faf6eb;
+      --ink: #24372e;
+      --muted: #5e6b5f;
+      --green: #326352;
+      --line: #dcded1;
+      --sage: #edf0e4;
+      --rust: #9d462f;
+      --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background: var(--page);
+      font-synthesis: none;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-width: 0; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    :focus-visible { outline: 2px solid var(--rust); outline-offset: 4px; }
+    [hidden] { display: none !important; }
+
+    .shell { width: min(100% - 64px, 1200px); margin-inline: auto; }
+    .site-header { border-bottom: 1px solid #e3dfd4; }
+    .site-header .shell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 68px;
+      gap: 16px;
+    }
+    .brand, .source-link { display: inline-flex; align-items: center; gap: 10px; }
+    .brand { font-size: .84rem; font-weight: 720; letter-spacing: .085em; }
+    .brand svg { display: block; width: 34px; height: 34px; }
+    .source-link {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: .82rem;
+      font-weight: 620;
+      white-space: nowrap;
+    }
+    .source-link:hover { color: var(--rust); text-decoration: underline; }
+
+    .intro {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 28px;
+      margin-block: 48px 30px;
+    }
+    .intro h1 {
+      margin: 0;
+      font-family: "Songti SC", "Noto Serif CJK SC", SimSun, Georgia, serif;
+      font-weight: 800;
+      font-size: clamp(2.3rem, 5vw, 4rem);
+      letter-spacing: -.065em;
+      line-height: 1.14;
+    }
+    .intro p {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: .95rem;
+      line-height: 1.65;
+    }
+    .intro::after {
+      content: "";
+      width: 130px;
+      height: 17px;
+      flex: 0 0 130px;
+      border-top: 1px solid #b8775a;
+      border-radius: 50%;
+      transform: rotate(-7deg);
+      margin: 0 12px 7px 0;
+      opacity: .68;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      width: max-content;
+      max-width: 100%;
+      padding: 5px;
+      margin-block-end: 18px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #efeee3;
+    }
+    .tab {
+      min-height: 43px;
+      padding: 7px 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 650;
+      font-size: .87rem;
+      white-space: nowrap;
+    }
+    .tab svg { width: 21px; height: 21px; flex: 0 0 auto; }
+    .tab:hover { color: var(--ink); background: #f9f7ef; }
+    .tab[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff9e9;
+      border-color: var(--ink);
+      box-shadow: 0 1px 2px #25382922;
+    }
+
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(272px, 32%);
+      gap: 18px;
+      align-items: stretch;
+      padding-bottom: 34px;
+    }
+    .preview, .settings {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+      box-shadow: 0 2px 6px #29352507;
+    }
+    .preview { padding: 20px; margin: 0; }
+    .preview-bar, .settings-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .preview-bar { padding: 1px 0 15px; }
+    .preview-bar h2, .settings h2 {
+      font-size: 1.08rem;
+      line-height: 1.4;
+      letter-spacing: -.025em;
+      margin: 0;
+    }
+    .compare {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding-inline: 9px;
+      border: 1px solid #e2e1d5;
+      border-radius: 8px;
+      color: var(--muted);
+      background: #faf8f0;
+      font-size: .78rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .compare:has(input:checked) { color: var(--green); background: var(--sage); }
+    .compare input { margin: 0; width: 15px; height: 15px; accent-color: var(--green); }
+    .stage {
+      display: grid;
+      place-items: center;
+      border: 1px solid #e4dfcf;
+      border-radius: 12px;
+      overflow: hidden;
+      background: radial-gradient(circle, #9a987732 .7px, transparent .85px) 1px 1px / 17px 17px, var(--paper);
+    }
+    .stage > svg { display: block; width: 100%; height: auto; }
+    .axis-text { fill: #536158; font-size: 15px; font-family: var(--mono); }
+    .radar-label { fill: #314a3e; font-size: 18px; font-weight: 650; }
+    .radar-tick { fill: #526658; font-size: 13px; font-family: var(--mono); }
+    .badge-serif { font-family: Georgia, "Songti SC", serif; }
+    .badge-label { font-family: var(--mono); letter-spacing: .19em; }
+    figcaption {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin: 13px 0 0;
+      color: var(--muted);
+      font-size: .79rem;
+      line-height: 1.45;
+    }
+    .key { display: inline-flex; align-items: center; gap: 7px; }
+    .key::before { content: ""; width: 17px; border-top: 3px solid var(--green); border-radius: 1px; }
+    .key[data-mode="badge"]::before { border-color: #a56d32; }
+    .key.reference::before { border-top: 2px dashed #755d4a; border-radius: 0; }
+    .data-note { margin-inline-start: auto; }
+
+    .settings { padding: 22px; }
+    .settings-bar { margin-bottom: 13px; }
+    .reset {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid #dedfd2;
+      border-radius: 8px;
+      background: #f8f7f0;
+      color: var(--ink);
+      font-size: .77rem;
+      font-weight: 640;
+      padding: 0 9px;
+      min-height: 34px;
+      white-space: nowrap;
+    }
+    .reset:hover { background: var(--sage); }
+    .reset svg { width: 14px; height: 14px; }
+    .range {
+      padding-block: 13px;
+      border-top: 1px solid #eceade;
+    }
+    .range-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .range label { font-size: .84rem; font-weight: 660; line-height: 1.4; }
+    .range output {
+      min-width: 64px;
+      padding: 4px 7px;
+      border-radius: 5px;
+      background: var(--sage);
+      color: #315546;
+      font: 650 .78rem/1.25 var(--mono);
+      text-align: right;
+      white-space: nowrap;
+    }
+    .range input {
+      appearance: none;
+      width: 100%;
+      height: 26px;
+      margin: 4px 0 0;
+      border-radius: 5px;
+      background: transparent;
+      accent-color: var(--green);
+      display: block;
+      cursor: pointer;
+    }
+    .range input::-webkit-slider-runnable-track {
+      height: 5px;
+      background: linear-gradient(to right, var(--green) 0 var(--progress), #dedfd2 var(--progress) 100%);
+      border-radius: 10px;
+    }
+    .range input::-moz-range-track {
+      height: 5px;
+      background: linear-gradient(to right, var(--green) 0 var(--progress), #dedfd2 var(--progress) 100%);
+      border-radius: 10px;
+    }
+    .range input::-webkit-slider-thumb {
+      appearance: none;
+      width: 17px;
+      height: 17px;
+      margin-top: -6px;
+      border-radius: 50%;
+      border: 2px solid #fffdf7;
+      background: var(--green);
+      box-shadow: 0 0 0 1px var(--green);
+    }
+    .range input::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 2px solid #fffdf7;
+      background: var(--green);
+      box-shadow: 0 0 0 1px var(--green);
+    }
+    .method {
+      margin: 5px 0 0;
+      padding: 12px 13px;
+      border-left: 2px solid #598573;
+      border-radius: 0 7px 7px 0;
+      background: #eef1e8;
+      color: #405649;
+      font-size: .78rem;
+      line-height: 1.6;
+    }
+
+    @media (min-width: 721px) and (max-height: 810px) {
+      .site-header .shell { min-height: 59px; }
+      .intro { margin-block: 31px 21px; }
+      .intro h1 { font-size: clamp(2.3rem, 4.7vw, 3.65rem); }
+      .intro p { margin-top: 9px; }
+      .tabs { margin-block-end: 14px; }
+      .preview, .settings { padding: 17px; }
+      .stage > svg { max-height: 48vh; }
+      .range { padding-block: 9px; }
+    }
+
+    @media (max-width: 900px) {
+      .shell { width: calc(100% - 36px); }
+      .workbench { grid-template-columns: minmax(0, 1fr) minmax(238px, 34%); gap: 13px; }
+      .preview, .settings { padding: 15px; }
+    }
+    @media (max-width: 720px) {
+      .site-header .shell { min-height: 58px; }
+      .intro { margin-block: 30px 21px; }
+      .intro::after { display: none; }
+      .intro p { font-size: .87rem; }
+      .workbench { grid-template-columns: minmax(0, 1fr); }
+      .stage { background-size: 13px 13px; }
+      .axis-text { font-size: 17px; }
+      .radar-label { font-size: 21px; }
+    }
+    @media (max-width: 390px) {
+      .shell { width: calc(100% - 24px); }
+      .tab { padding-inline: 11px; }
+      .preview-bar h2 { font-size: .96rem; }
+      .data-note { margin-inline-start: 0; }
+    }
+
+    @media (forced-colors: active) {
+      .tab[aria-selected="true"] { border-color: Highlight; color: Highlight; }
+      .range input { appearance: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell">
+      <div class="brand">
+        <svg viewBox="0 0 34 34" fill="none" aria-hidden="true">
+          <rect width="34" height="34" rx="9" fill="#283c32"/>
+          <path d="M7 23c5 1 6-7 11-9 3-2 5-2 9-4" stroke="#eed7a4" stroke-width="2.35" stroke-linecap="round"/>
+          <circle cx="7" cy="23" r="1.25" fill="#eed7a4"/>
+        </svg>
+        SVG 实验
+      </div>
+      <a class="source-link" href="https://www.star-history.com/blog/introducing-the-new-star-history-com/" target="_blank" rel="noopener">
+        画法出处
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+          <path d="M4 12 12 4M5 4h7v7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <header class="intro">
+      <div>
+        <h1>手绘笔触工作台</h1>
+        <p>调节画线、路径和材质参数，实时观察三种 SVG 图形。</p>
+      </div>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="图形类型">
+      <button class="tab" id="tab-line" role="tab" aria-controls="workbench" aria-selected="true" data-mode="line">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true">
+          <path d="M3.5 19.5 20 19M4 20 3.6 5M6 16C10 14 10 11.5 13.2 12s4-4.8 7-6.2" stroke-linecap="round"/>
+        </svg>
+        折线
+      </button>
+      <button class="tab" id="tab-radar" role="tab" aria-controls="workbench" aria-selected="false" tabindex="-1" data-mode="radar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true">
+          <path d="m12 3 8.7 6.4-3.2 10.2H6.6L3.4 9.3 12 3Z" stroke-linejoin="round"/>
+          <path d="m12 7 5.4 4.6-3 5.3-4.6-.1-3.4-5.1L12 7Z" stroke-linejoin="round"/>
+        </svg>
+        雷达
+      </button>
+      <button class="tab" id="tab-badge" role="tab" aria-controls="workbench" aria-selected="false" tabindex="-1" data-mode="badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true">
+          <path d="m12 2.9 3 1.9 3.4-.1 1 3.3 2.3 2.8-1.7 3-.3 3.4-3.3.8-2.7 2.2-3-1.5-3.4.3-1.3-3.2-2.6-2.2 1-3.3-.2-3.3 3.2-1.4L12 2.9Z" stroke-linejoin="round"/>
+          <circle cx="12.2" cy="11.5" r="4.6"/>
+        </svg>
+        徽章
+      </button>
+    </div>
+
+    <section id="workbench" class="workbench" role="tabpanel" aria-labelledby="tab-line" tabindex="0">
+      <figure class="preview" aria-labelledby="preview-title">
+        <div class="preview-bar">
+          <h2 id="preview-title">累计星标</h2>
+          <label class="compare"><input id="show-reference" type="checkbox"> 原始轮廓</label>
+        </div>
+        <div class="stage" id="preview-art"></div>
+        <figcaption>
+          <span class="key" id="effect-key">滤镜位移</span>
+          <span class="key reference" id="reference-key" hidden>基准轮廓</span>
+          <span class="data-note" id="data-note">合成数据 · 12 个月</span>
+        </figcaption>
+        <noscript>开启 JavaScript 后即可使用参数滑块。</noscript>
+      </figure>
+      <aside class="settings" aria-labelledby="settings-title">
+        <div class="settings-bar">
+          <h2 id="settings-title">笔触参数</h2>
+          <button class="reset" id="reset" type="button">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">
+              <path d="M3 8a5 5 0 1 1 1.5 3.5M3 8V4.5M3 8h3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            重置参数
+          </button>
+        </div>
+        <div id="controls"></div>
+        <p class="method" id="method"></p>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const modes = {
+      line: {
+        title: "累计星标",
+        effect: "滤镜位移",
+        note: "合成数据 · 12 个月",
+        method: "分形噪声驱动像素位移。数据坐标保留，拖动频率可以改变笔触的疏密。",
+        controls: [
+          { name: "scale", label: "位移强度", min: 0, max: 14, step: 0.5, value: 5, decimals: 1, unit: "px" },
+          { name: "frequency", label: "噪声频率", min: 0.012, max: 0.13, step: 0.002, value: 0.05, decimals: 3 },
+          { name: "width", label: "描边宽度", min: 1, max: 8, step: 0.25, value: 3.5, decimals: 2, unit: "px" },
+          { name: "seed", label: "噪声种子", min: 1, max: 64, step: 1, value: 9, decimals: 0 },
+        ],
+        render: drawLine,
+      },
+      radar: {
+        title: "项目特征",
+        effect: "法向扰动",
+        note: "合成数据 · 相对指数 0–100",
+        method: "沿每段边的法向挪动采样点。随机种子固定，扰动在顶点处归零。",
+        controls: [
+          { name: "jitter", label: "最大偏移", min: 0, max: 13, step: 0.5, value: 4, decimals: 1, unit: "px" },
+          { name: "spacing", label: "取样间距", min: 4, max: 26, step: 1, value: 9, decimals: 0, unit: "px" },
+          { name: "width", label: "描边宽度", min: 1, max: 8, step: 0.25, value: 3.5, decimals: 2, unit: "px" },
+          { name: "fill", label: "填色不透明度", min: 0, max: 60, step: 1, value: 17, decimals: 0, unit: "%" },
+        ],
+        render: drawRadar,
+      },
+      badge: {
+        title: "金属印章",
+        effect: "层叠材质",
+        note: "程序生成 · SVG",
+        method: "贝塞尔花边叠加金属渐变、刻纹和颗粒。原始轮廓显示不含花边的基准圆。",
+        controls: [
+          { name: "petals", label: "花瓣数量", min: 8, max: 48, step: 1, value: 28, decimals: 0 },
+          { name: "depth", label: "花边幅度", min: 0, max: 23, step: 0.5, value: 11, decimals: 1, unit: "px" },
+          { name: "grain", label: "颗粒强度", min: 0, max: 54, step: 1, value: 19, decimals: 0, unit: "%" },
+          { name: "shine", label: "斜向高光", min: 0, max: 65, step: 1, value: 31, decimals: 0, unit: "%" },
+        ],
+        render: drawBadge,
+      },
+    };
+
+    function defaultValues(controls) {
+      return Object.fromEntries(controls.map(control => [control.name, control.value]));
+    }
+
+    const settings = Object.fromEntries(
+      Object.entries(modes).map(([mode, spec]) => [mode, defaultValues(spec.controls)]),
+    );
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const workbench = document.getElementById("workbench");
+    const art = document.getElementById("preview-art");
+    const controlList = document.getElementById("controls");
+    const compare = document.getElementById("show-reference");
+    let activeMode = "line";
+    let drawRequest = 0;
+
+    function render() {
+      drawRequest = 0;
+      const spec = modes[activeMode];
+      art.innerHTML = spec.render(settings[activeMode], compare.checked);
+      document.getElementById("reference-key").hidden = !compare.checked;
+    }
+
+    function requestRender() {
+      if (!drawRequest) drawRequest = requestAnimationFrame(render);
+    }
+
+    function displayValue(input, output) {
+      const value = Number(input.value);
+      const percentage = (value - Number(input.min)) / (Number(input.max) - Number(input.min)) * 100;
+      const unit = input.dataset.unit;
+      const label = value.toFixed(Number(input.dataset.decimals));
+      const formatted = unit === "%" ? label + "%" : [label, unit].filter(Boolean).join(" ");
+      input.style.setProperty("--progress", percentage + "%");
+      input.setAttribute("aria-valuetext", unit === "px" ? label + " 像素" : formatted);
+      output.value = formatted;
+    }
+
+    function showControls() {
+      controlList.innerHTML = modes[activeMode].controls.map(control => {
+        const id = "control-" + control.name;
+        return `<div class="range">
+          <div class="range-top">
+            <label for="${id}">${control.label}</label>
+            <output for="${id}"></output>
+          </div>
+          <input type="range" id="${id}" name="${control.name}" min="${control.min}" max="${control.max}"
+            step="${control.step}" value="${settings[activeMode][control.name]}"
+            data-decimals="${control.decimals}" data-unit="${control.unit ?? ""}">
+        </div>`;
+      }).join("");
+      for (const range of controlList.children) {
+        displayValue(range.querySelector("input"), range.querySelector("output"));
+      }
+    }
+
+    function selectMode(mode) {
+      activeMode = mode;
+      const spec = modes[mode];
+      for (const tab of tabs) {
+        const selected = tab.dataset.mode === mode;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      }
+      workbench.setAttribute("aria-labelledby", "tab-" + mode);
+      document.getElementById("preview-title").textContent = spec.title;
+      const key = document.getElementById("effect-key");
+      key.textContent = spec.effect;
+      key.dataset.mode = mode;
+      document.getElementById("data-note").textContent = spec.note;
+      document.getElementById("method").textContent = spec.method;
+      showControls();
+      if (drawRequest) cancelAnimationFrame(drawRequest);
+      render();
+    }
+
+    for (const tab of tabs) {
+      tab.addEventListener("click", () => selectMode(tab.dataset.mode));
+      tab.addEventListener("keydown", event => {
+        const index = tabs.indexOf(tab);
+        const next = {
+          ArrowLeft: (index + tabs.length - 1) % tabs.length,
+          ArrowRight: (index + 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1,
+        }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        selectMode(tabs[next].dataset.mode);
+        tabs[next].focus();
+      });
+    }
+    controlList.addEventListener("input", event => {
+      const input = event.target;
+      if (input.type !== "range") return;
+      settings[activeMode][input.name] = Number(input.value);
+      displayValue(input, input.closest(".range").querySelector("output"));
+      requestRender();
+    });
+    compare.addEventListener("change", requestRender);
+    document.getElementById("reset").addEventListener("click", () => {
+      settings[activeMode] = defaultValues(modes[activeMode].controls);
+      showControls();
+      requestRender();
+    });
+
+    const fixed = value => Number(value.toFixed(2));
+    const pair = point => fixed(point[0]) + " " + fixed(point[1]);
+    const referenceStroke = 'fill="none" stroke="#755d4a" stroke-width="1.6" stroke-dasharray="6 5" opacity=".88"';
+
+    function svg(title, description, content) {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 384" role="img" aria-labelledby="art-title art-description">
+        <title id="art-title">${title}</title>
+        <desc id="art-description">${description}</desc>
+        ${content}
+      </svg>`;
+    }
+
+    // The month points are equally spaced. Harmonic-mean slopes keep their rise monotone.
+    function monotonePath(points) {
+      const slopes = points.slice(1).map(([x, y], i) => (y - points[i][1]) / (x - points[i][0]));
+      const tangent = points.map((_, index) => {
+        if (index === 0) return slopes[0];
+        if (index === points.length - 1) return slopes.at(-1);
+        const left = slopes[index - 1];
+        const right = slopes[index];
+        return left * right > 0 ? (2 * left * right) / (left + right) : 0;
+      });
+      const segments = points.slice(1).map(([x, y], index) => {
+        const [previousX, previousY] = points[index];
+        const oneThird = (x - previousX) / 3;
+        const start = pair([previousX + oneThird, previousY + tangent[index] * oneThird]);
+        const end = pair([x - oneThird, y - tangent[index + 1] * oneThird]);
+        return `C ${start}, ${end}, ${pair([x, y])}`;
+      });
+      return `M ${pair(points[0])} ${segments.join(" ")}`;
+    }
+
+    function drawLine({ scale, frequency, width, seed }, reference) {
+      const values = [4, 12, 18, 29, 30, 43, 47, 61, 64, 76, 80, 91];
+      const left = 77;
+      const right = 648;
+      const bottom = 318;
+      const y = value => bottom - value * 2.6;
+      const points = values.map((value, i) => [left + (right - left) * i / (values.length - 1), y(value)]);
+      const path = monotonePath(points);
+      const ticks = [0, 25, 50, 75, 100].map(value => `
+        <path d="M ${left} ${y(value)} H ${right}" stroke="#bbc7b7" stroke-opacity=".58" stroke-dasharray="3 5"/>
+        <text x="62" y="${y(value) + 5}" class="axis-text" text-anchor="end">${value}</text>`).join("");
+      const months = [0, 2, 4, 6, 8, 11].map(i => `
+        <text x="${points[i][0]}" y="351" class="axis-text" text-anchor="middle">${i + 1}月</text>`).join("");
+      const marks = points.map(([x, cy], i) => `
+        <circle cx="${x}" cy="${cy}" r="${i === values.length - 1 ? 4.7 : 3.1}" fill="#326352" stroke="#faf6eb" stroke-width="1.1">
+          <title>${i + 1}月 · ${values[i]} 星标</title>
+        </circle>`).join("");
+
+      return svg("手绘累计星标折线图", "十二个月的合成数据，从 4 增长至 91。滑块调整位移滤镜和描边。", `
+        <defs>
+          <filter id="line-displacement" x="-20" y="-20" width="760" height="424" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="${frequency}" seed="${seed}" result="noise"/>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/>
+          </filter>
+          <linearGradient id="line-wash" x2="0" y2="1" gradientUnits="objectBoundingBox">
+            <stop stop-color="#628d70" stop-opacity=".22"/>
+            <stop offset="1" stop-color="#628d70" stop-opacity=".03"/>
+          </linearGradient>
+        </defs>
+        ${ticks}
+        <path d="${path} V ${bottom} H ${left} Z" fill="url(#line-wash)"/>
+        <path d="M ${left} 58 V ${bottom} H ${right}" fill="none" stroke="#7e9080" stroke-width="1.4"/>
+        <path d="${path}" fill="none" stroke="#326352" stroke-width="${width}" stroke-linecap="round"
+          stroke-linejoin="round" filter="url(#line-displacement)"/>
+        ${reference ? `<path data-reference d="${path}" ${referenceStroke}/>` : ""}
+        ${marks}
+        ${months}
+        <text x="660" y="${y(91) + 5}" fill="#315744" font-size="16" font-weight="700">91</text>
+      `);
+    }
+
+    function polar(cx, cy, angle, radius) {
+      return [cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius];
+    }
+
+    function seededRandom(seed) {
+      let state = seed >>> 0;
+      return () => {
+        state ^= state << 13;
+        state ^= state >>> 17;
+        state ^= state << 5;
+        return (state >>> 0) / 4294967296;
+      };
+    }
+
+    function jitterPolygon(points, spacing, amplitude) {
+      const random = seededRandom(37);
+      const path = ["M " + pair(points[0])];
+      for (const [index, [x, y]] of points.entries()) {
+        const [nextX, nextY] = points[(index + 1) % points.length];
+        const dx = nextX - x;
+        const dy = nextY - y;
+        const length = Math.hypot(dx, dy);
+        const samples = Math.max(2, Math.ceil(length / spacing));
+        for (let step = 1; step < samples; step++) {
+          const t = step / samples;
+          const offset = (random() * 2 - 1) * amplitude * Math.sin(Math.PI * t);
+          path.push("L " + pair([x + dx * t - dy / length * offset, y + dy * t + dx / length * offset]));
+        }
+        path.push("L " + pair([nextX, nextY]));
+      }
+      return path.join(" ") + " Z";
+    }
+
+    function drawRadar({ jitter, spacing, width, fill }, reference) {
+      const labels = ["星标规模", "贡献者", "新增星标", "更新频率", "复用程度"];
+      const values = [83, 62, 89, 55, 73];
+      const [cx, cy, radius] = [360, 198, 122];
+      const angles = labels.map((_, index) => -Math.PI / 2 + index * 2 * Math.PI / labels.length);
+      const at = (angle, ratio) => polar(cx, cy, angle, radius * ratio);
+      const pointsAt = ratio => angles.map(angle => at(angle, ratio));
+      const ring = points => points.map(pair).join(" ");
+      const points = angles.map((angle, index) => at(angle, values[index] / 100));
+      const grid = [0.25, 0.5, 0.75, 1].map(ratio => `
+        <polygon points="${ring(pointsAt(ratio))}" fill="none" stroke="#829684" stroke-width="${ratio === 1 ? 1.45 : 1}"
+          stroke-dasharray="4 5" opacity="${ratio === 1 ? .77 : .55}"/>`).join("");
+      const axes = pointsAt(1).map(([x, y]) =>
+        `<path d="M ${cx} ${cy} L ${x} ${y}" stroke="#98a594" stroke-opacity=".65"/>`).join("");
+      const titles = labels.map((label, i) => {
+        const [x, y] = at(angles[i], 1.30);
+        return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" class="radar-label">${label}</text>`;
+      }).join("");
+      const ticks = [25, 50, 75].map(value => `
+        <text x="${cx + 8}" y="${cy - value * radius / 100 + 4}" class="radar-tick">${value}</text>`).join("");
+      const marks = points.map(([x, y], i) => `
+        <circle cx="${x}" cy="${y}" r="4.8" fill="#326352" stroke="#faf6eb" stroke-width="1.9">
+          <title>${labels[i]} · ${values[i]}</title>
+        </circle>`).join("");
+      return svg("手绘项目雷达图", "五个合成指数。轮廓的抖动始终经过指标原有顶点。", `
+        ${grid}${axes}
+        <path d="${jitterPolygon(points, spacing, jitter)}" fill="#478767" fill-opacity="${fill / 100}" stroke="#326352"
+          stroke-width="${width}" stroke-linejoin="round"/>
+        ${reference ? `<polygon data-reference points="${ring(points)}" ${referenceStroke}/>` : ""}
+        ${marks}${ticks}${titles}
+      `);
+    }
+
+    function sealPath(radius, count, depth) {
+      if (!depth) {
+        return "M " + radius + " 0 A " + radius + " " + radius + " 0 1 0 " + (-radius)
+          + " 0 A " + radius + " " + radius + " 0 1 0 " + radius + " 0 Z";
+      }
+      const step = 2 * Math.PI / count;
+      const nuance = angle => depth * (0.09 * Math.sin(angle * 3 + 1) + 0.07 * Math.sin(angle * 5));
+      const at = (angle, extra = 0) => pair(polar(0, 0, angle, radius + extra + nuance(angle)));
+      const path = ["M " + at(0)];
+      for (let i = 0; i < count; i++) {
+        path.push(`Q ${at((i + .5) * step, depth)} ${at((i + 1) * step)}`);
+      }
+      return path.join(" ") + " Z";
+    }
+
+    function drawBadge({ petals, depth, grain, shine }, reference) {
+      const path = sealPath(129, petals, depth);
+      return svg("金色手绘印章", "由花瓣状轮廓、金色渐变、细颗粒和压印文字组成。", `
+        <defs>
+          <radialGradient id="seal-gold" cx=".38" cy=".28" r=".76">
+            <stop stop-color="#fff2bb"/>
+            <stop offset=".44" stop-color="#e8ba68"/>
+            <stop offset=".78" stop-color="#b47a30"/>
+            <stop offset="1" stop-color="#7a491f"/>
+          </radialGradient>
+          <radialGradient id="seal-face" cx=".4" cy=".28" r=".82">
+            <stop stop-color="#ffe9aa"/>
+            <stop offset=".60" stop-color="#e8be70"/>
+            <stop offset="1" stop-color="#bd8f46"/>
+          </radialGradient>
+          <linearGradient id="seal-glint" x1="0" y1="0" x2="1" y2="1">
+            <stop offset=".25" stop-color="#fff8d8" stop-opacity="0"/>
+            <stop offset=".43" stop-color="#fff8d8" stop-opacity="1"/>
+            <stop offset=".59" stop-color="#fff8d8" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="seal-shadow" x="-30%" y="-30%" width="160%" height="170%">
+            <feGaussianBlur stdDeviation="6"/>
+          </filter>
+          <filter id="seal-grain" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".83" numOctaves="2" seed="11" result="noise"/>
+            <feColorMatrix in="noise" type="matrix" values="0 0 0 0 .18 0 0 0 0 .09 0 0 0 0 .03 1 0 0 0 0" result="speckles"/>
+            <feComposite in="speckles" in2="SourceGraphic" operator="in"/>
+          </filter>
+          <clipPath id="seal-outline"><path d="${path}"/></clipPath>
+        </defs>
+        <g transform="translate(360 190) rotate(-8)">
+          <path d="${path}" transform="translate(3 9)" fill="#4d351c" opacity=".25" filter="url(#seal-shadow)"/>
+          <path d="${path}" fill="url(#seal-gold)" stroke="#895b2b" stroke-width="1.65"/>
+          <circle r="117" fill="none" stroke="#75501f" stroke-width="2.4" stroke-dasharray="1.8 2.7" opacity=".74"/>
+          <circle cy="1" r="116" fill="none" stroke="#ffecb5" stroke-width="1.2" stroke-dasharray="1.8 2.7" opacity=".9"/>
+          <circle r="107" fill="url(#seal-face)" stroke="#956026" stroke-width="1.6"/>
+          <circle r="100" fill="none" stroke="#8e622f" stroke-width=".9" opacity=".83"/>
+          <rect x="-151" y="-151" width="302" height="302" fill="url(#seal-glint)" clip-path="url(#seal-outline)" opacity="${shine / 100}"/>
+          <path d="${path}" fill="#a67037" filter="url(#seal-grain)" opacity="${grain / 100}"/>
+          <g text-anchor="middle">
+            <g fill="#fff1bc" opacity=".84" transform="translate(1.2 1.4)">
+              <text y="-43" class="badge-label" font-size="14" font-weight="700">INK PROOF</text>
+              <text y="28" class="badge-serif" font-size="80" font-weight="700" letter-spacing="-4">07</text>
+              <text y="58" class="badge-label" font-size="11" font-weight="700">FOIL STUDY</text>
+            </g>
+            <g fill="#563815">
+              <text y="-43" class="badge-label" font-size="14" font-weight="700">INK PROOF</text>
+              <text y="28" class="badge-serif" font-size="80" font-weight="700" letter-spacing="-4">07</text>
+              <text y="58" class="badge-label" font-size="11" font-weight="700">FOIL STUDY</text>
+            </g>
+          </g>
+          ${reference ? `<circle data-reference r="129" ${referenceStroke}/>` : ""}
+        </g>
+      `);
+    }
+
+    selectMode(activeMode);
+  </script>
+</body>
+</html>

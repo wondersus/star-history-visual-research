@@ -6,6 +6,10 @@
 
 Star History 把表现性集中在可以单独分享的图形上。搜索、导航和标签页采用克制的网页排版。项目名、数据、雷达图和排名章集中在一张横版海报里，折线图另占一个阅读区。折线图在 SVG 渲染时做像素位移，雷达图在生成路径时改变采样点，两者都留下手绘笔触。品牌识别来自字形、笔触和层次，导出文件可以带着这些特征离开网页。 [线上详情页](https://www.star-history.com/rohitg00/ai-engineering-from-scratch/) · [项目对 xkcd 画风的说明](https://www.star-history.com/blog/introducing-the-new-star-history-com/)
 
+## 交互网页 Demo
+
+[手绘笔触工作台源码](demo/index.html) 是一份自包含的 HTML 文件，可以直接在浏览器打开。折线可调位移、频率、线宽和种子，雷达可调偏移、取样间距、线宽和填色，徽章可调花瓣、花边、颗粒和高光。每种图形都可以叠加原始轮廓。
+
 ## 1. 版式、字体和用色
 
 | 层次 | 实测样本 | 视觉作用 |
