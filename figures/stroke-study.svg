@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 514" width="1200" height="514" role="img" aria-labelledby="title description">
+  <title id="title">Three ways to render the same stroke</title>
+  <desc id="description">Three panels compare the original polyline, SVG filter displacement, and seeded normal offsets. All panels share five reference knots and a magnified view of the same segment.</desc>
+
+  <defs>
+    <filter id="displace" filterUnits="userSpaceOnUse" x="-18" y="-18" width="347" height="150">
+      <feTurbulence type="fractalNoise" baseFrequency="0.05" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <path id="base" d="M 0.000 103.000 L 65.000 63.000 L 141.000 63.000 L 215.000 19.000 L 311.000 49.000" fill="none" stroke="#0d5963" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <g id="filtered"><use href="#base" filter="url(#displace)"/></g>
+    <path id="jittered" d="M 0.000 103.000 L 6.033 99.564 L 11.011 94.415 L 17.193 91.222 L 22.845 87.168 L 30.281 86.014 L 36.005 82.076 L 42.485 79.368 L 46.291 72.314 L 53.049 70.057 L 58.674 65.959 L 65.000 63.000 L 71.909 62.524 L 78.818 63.017 L 85.727 60.853 L 92.636 61.356 L 99.545 63.890 L 106.455 63.267 L 113.364 61.474 L 120.273 63.405 L 127.182 64.004 L 134.091 62.166 L 141.000 63.000 L 146.917 59.993 L 152.667 56.706 L 157.752 52.300 L 162.900 47.999 L 170.772 48.282 L 174.656 41.856 L 179.606 37.223 L 185.382 33.978 L 193.108 34.013 L 198.134 29.509 L 204.053 26.505 L 209.476 22.668 L 215.000 19.000 L 221.387 21.043 L 227.456 24.102 L 234.328 24.591 L 240.531 27.221 L 246.489 30.634 L 253.198 31.646 L 259.156 35.060 L 266.062 35.441 L 272.252 38.114 L 279.704 36.747 L 285.762 39.842 L 292.022 42.291 L 298.506 44.021 L 304.699 46.682 L 311.000 49.000" fill="none" stroke="#0d5963" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <g id="knots">
+      <circle cx="0" cy="103" r="3.4" fill="#fff" stroke="#824b15" stroke-width="1.5"/>
+      <circle cx="65" cy="63" r="3.4" fill="#fff" stroke="#824b15" stroke-width="1.5"/>
+      <circle cx="141" cy="63" r="3.4" fill="#fff" stroke="#824b15" stroke-width="1.5"/>
+      <circle cx="215" cy="19" r="3.4" fill="#fff" stroke="#824b15" stroke-width="1.5"/>
+      <circle cx="311" cy="49" r="3.4" fill="#fff" stroke="#824b15" stroke-width="1.5"/>
+    </g>
+  </defs>
+
+  <rect width="1200" height="514" fill="#f5f9f9"/>
+  <g font-family="Helvetica Neue, Arial, sans-serif">
+    <text x="36" y="55" font-size="37" font-weight="700" fill="#19323d">Three ways to render the same stroke</text>
+    <text x="37" y="86" font-size="18" fill="#4f666f">One synthetic path, five reference knots, three rendering methods.</text>
+
+  <g transform="translate(36 130)">
+    <rect width="360" height="330" rx="17" fill="#fff" stroke="#d3e0e3"/>
+    <text x="24" y="36" font-size="23" font-weight="700" fill="#19323d">Reference path</text>
+    <text x="24" y="60" font-size="15" fill="#4f666f">Original geometry with round joins</text>
+
+    <g transform="translate(24 77)">
+      <path d="M 0 27 H 311" stroke="#e3ebed" stroke-width="1"/><path d="M 0 63 H 311" stroke="#e3ebed" stroke-width="1"/><path d="M 0 103 H 311" stroke="#e3ebed" stroke-width="1"/>
+      <use href="#base"/>
+      <use href="#knots"/>
+    </g>
+
+    <text x="24" y="199" font-size="12" font-weight="700" letter-spacing="1.15" fill="#4f666f">DETAIL · 2.8×</text>
+    <rect x="24" y="209" width="312" height="79" rx="8" fill="#edf5f6"/>
+    <clipPath id="detail-base">
+      <rect x="24" y="209" width="312" height="79" rx="8"/>
+    </clipPath>
+    <g clip-path="url(#detail-base)">
+      <g transform="translate(24 209) scale(2.8) translate(-48 -49)">
+        <path d="M 48 63 H 160" stroke="#d2e4e6" stroke-width="0.5" stroke-dasharray="2 2"/>
+        <use href="#base"/>
+        <use href="#knots"/>
+      </g>
+    </g>
+
+    <text x="24" y="312" font-size="14" fill="#4f666f">Geometry and painted stroke coincide.</text>
+  </g>
+
+  <g transform="translate(420 130)">
+    <rect width="360" height="330" rx="17" fill="#fff" stroke="#d3e0e3"/>
+    <text x="24" y="36" font-size="23" font-weight="700" fill="#19323d">SVG filter displacement</text>
+    <text x="24" y="60" font-size="15" fill="#4f666f">Noise remaps the painted pixels</text>
+
+    <g transform="translate(24 77)">
+      <path d="M 0 27 H 311" stroke="#e3ebed" stroke-width="1"/><path d="M 0 63 H 311" stroke="#e3ebed" stroke-width="1"/><path d="M 0 103 H 311" stroke="#e3ebed" stroke-width="1"/>
+      <use href="#filtered"/>
+      <use href="#knots"/>
+    </g>
+
+    <text x="24" y="199" font-size="12" font-weight="700" letter-spacing="1.15" fill="#4f666f">DETAIL · 2.8×</text>
+    <rect x="24" y="209" width="312" height="79" rx="8" fill="#edf5f6"/>
+    <clipPath id="detail-filtered">
+      <rect x="24" y="209" width="312" height="79" rx="8"/>
+    </clipPath>
+    <g clip-path="url(#detail-filtered)">
+      <g transform="translate(24 209) scale(2.8) translate(-48 -49)">
+        <path d="M 48 63 H 160" stroke="#d2e4e6" stroke-width="0.5" stroke-dasharray="2 2"/>
+        <use href="#filtered"/>
+        <use href="#knots"/>
+      </g>
+    </g>
+
+    <text x="24" y="312" font-size="14" fill="#4f666f">Base frequency 0.05 · displacement scale 5</text>
+  </g>
+
+  <g transform="translate(804 130)">
+    <rect width="360" height="330" rx="17" fill="#fff" stroke="#d3e0e3"/>
+    <text x="24" y="36" font-size="23" font-weight="700" fill="#19323d">Seeded path jitter</text>
+    <text x="24" y="60" font-size="15" fill="#4f666f">Intermediate points move along normals</text>
+
+    <g transform="translate(24 77)">
+      <path d="M 0 27 H 311" stroke="#e3ebed" stroke-width="1"/><path d="M 0 63 H 311" stroke="#e3ebed" stroke-width="1"/><path d="M 0 103 H 311" stroke="#e3ebed" stroke-width="1"/>
+      <use href="#jittered"/>
+      <use href="#knots"/>
+    </g>
+
+    <text x="24" y="199" font-size="12" font-weight="700" letter-spacing="1.15" fill="#4f666f">DETAIL · 2.8×</text>
+    <rect x="24" y="209" width="312" height="79" rx="8" fill="#edf5f6"/>
+    <clipPath id="detail-jittered">
+      <rect x="24" y="209" width="312" height="79" rx="8"/>
+    </clipPath>
+    <g clip-path="url(#detail-jittered)">
+      <g transform="translate(24 209) scale(2.8) translate(-48 -49)">
+        <path d="M 48 63 H 160" stroke="#d2e4e6" stroke-width="0.5" stroke-dasharray="2 2"/>
+        <use href="#jittered"/>
+        <use href="#knots"/>
+      </g>
+    </g>
+
+    <text x="24" y="312" font-size="14" fill="#4f666f">Up to 3 SVG units · fixed segment endpoints</text>
+  </g>
+    <circle cx="42" cy="488" r="4" fill="#fff" stroke="#824b15" stroke-width="1.5"/>
+    <text x="55" y="493" font-size="14" fill="#4f666f">Original data knots · every detail window shows the same region</text>
+  </g>
+</svg>
